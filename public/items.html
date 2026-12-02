@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Item list | Ximon</title>
+  <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/app.css" rel="stylesheet">
+</head>
+<body>
+  <header id="topbar"></header>
+
+  <main class="container py-4 page-wide">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h1 class="h5 mb-0">Item list</h1>
+      <div class="d-flex gap-2">
+        <input id="search" class="form-control" type="search" placeholder="Search code, description or location" aria-label="Search items" style="width: 20rem;">
+        <div class="d-flex align-items-center gap-2 text-nowrap">
+          <input id="low-only" class="form-check-input mt-0" type="checkbox">
+          <label class="form-check-label" for="low-only">Low stock only</label>
+        </div>
+        <button id="add" class="btn btn-ximon text-nowrap" type="button" hidden>Add item</button>
+      </div>
+    </div>
+
+    <div class="panel table-responsive">
+      <table class="table mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>Code</th><th>Description</th><th>Unit</th><th>Location</th>
+            <th class="num">On hand</th><th class="num">Reserved</th><th class="num">Available</th>
+            <th class="num">Reorder point</th><th class="num">Lead time (days)</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="hint mt-3" hidden>No items match.</p>
+    <p class="hint mt-3 mb-0">On hand changes only through stock transactions: receiving, issuing, or the custodian's count adjustment (always with a reason, kept in the stock log). Reserved changes when a requisition is approved or cancelled, and when items are issued. Neither is changed by editing an item. Low means Available (on hand minus reserved) is at or below the reorder point.</p>
+  </main>
+
+  <div class="modal fade" id="item-modal" tabindex="-1" aria-labelledby="modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <form class="modal-content" id="item-form" novalidate>
+        <div class="modal-header">
+          <h2 class="modal-title h6" id="modal-title">Item</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label" for="f-code">Code</label>
+            <input id="f-code" class="form-control" maxlength="30" placeholder="HDPE-007" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="f-description">Description</label>
+            <input id="f-description" class="form-control" maxlength="200" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label" for="f-unit">Unit</label>
+              <input id="f-unit" class="form-control" maxlength="20" placeholder="pc, m, kg" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="f-location">Location</label>
+              <input id="f-location" class="form-control" maxlength="60">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="f-reorder">Reorder point</label>
+              <input id="f-reorder" class="form-control" type="number" min="0" step="any" value="0">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="f-lead">Supplier lead time (days)</label>
+              <input id="f-lead" class="form-control" type="number" min="0" step="1" value="0">
+            </div>
+          </div>
+          <div class="form-check mb-2">
+            <input id="f-tool" class="form-check-input" type="checkbox">
+            <label class="form-check-label" for="f-tool">This is a tool, not a consumable</label>
+          </div>
+          <div class="form-check" id="active-wrap">
+            <input id="f-active" class="form-check-input" type="checkbox" checked>
+            <label class="form-check-label" for="f-active">Active (can be requested)</label>
+          </div>
+          <p id="form-error" class="status-bad small mt-3 mb-0" role="alert" hidden></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-ximon">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal fade" id="adjust-modal" tabindex="-1" aria-labelledby="adjust-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <form class="modal-content" id="adjust-form" novalidate>
+        <div class="modal-header">
+          <h2 class="modal-title h6" id="adjust-title">Adjust stock</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1"><strong id="adjust-code"></strong></p>
+          <p id="adjust-description" class="hint mb-3"></p>
+          <dl class="info-grid mb-3">
+            <dt>On hand now</dt><dd id="adjust-current"></dd>
+            <dt>Reserved</dt><dd id="adjust-reserved"></dd>
+          </dl>
+          <div class="mb-3">
+            <label class="form-label" for="a-counted">Counted quantity</label>
+            <input id="a-counted" class="form-control" type="number" min="0" step="any" required>
+            <div class="hint mt-1">Type what you counted on the shelf, not the difference.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="a-reason">Reason</label>
+            <input id="a-reason" class="form-control" maxlength="200" placeholder="For example: recount, damaged, found in another bin" required>
+          </div>
+          <p id="adjust-error" class="status-bad small mt-3 mb-0" role="alert" hidden></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-ximon">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal fade" id="history-modal" tabindex="-1" aria-labelledby="history-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h6" id="history-title">Stock history</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1"><strong id="history-code"></strong></p>
+          <p id="history-description" class="hint mb-2"></p>
+          <p id="history-check" class="small mb-3"></p>
+          <p id="history-error" class="status-bad small" role="alert" hidden></p>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr><th>Date</th><th>Type</th><th class="num">Quantity</th><th class="num">On hand after</th><th>By</th><th>Document or reason</th></tr>
+              </thead>
+              <tbody id="history-rows"></tbody>
+            </table>
+          </div>
+          <p id="history-empty" class="hint mt-3 mb-0" hidden>No stock movements yet.</p>
+          <p id="history-more" class="hint mt-3 mb-0" hidden>Only the latest 500 movements are listed. The On hand after column still counts all of them.</p>
+          <p class="hint mt-3 mb-0">Reserved units are not listed here: they are still on the shelf until they are issued.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/items.js"></script>
+</body>
+</html>
