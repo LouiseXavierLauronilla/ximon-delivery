@@ -94,6 +94,9 @@ function getRequisition(user, id) {
      WHERE pr.RequisitionId = @id ORDER BY po.PurchaseOrderId`,
     { id }
   );
+  // Receiving reports are the missing link in the RF, PR, PO, receipt and slip trail.
+  const { reportsForRequisition } = require('./delivery');
+  result.receivingReports = reportsForRequisition(id);
   result.canRevise = rf.RequestedBy === user.id && canRevise(rf);
   return result;
 }

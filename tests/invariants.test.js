@@ -11,6 +11,7 @@ const { receiveStock, allocateToRequisition } = require('../server/services/rece
 const { adjustStock } = require('../server/services/adjustments');
 const pu = require('../server/services/purchasing');
 const { recordPoReceipt } = require('../server/services/poReceipts');
+const { createReceivingReport } = require('../server/services/delivery');
 
 const foreman = user('foreman1'), owner = user('owner1'), custodian = user('custodian1');
 const purchaser = user('purchaser1'), verifier = user('verifier1');
@@ -79,6 +80,33 @@ function checkRules() {
     const expected = all ? 'closed' : some ? 'partly_delivered' : 'open';
     if (po.Status !== expected) bad(`${po.PoNumber}: status ${po.Status} but the lines say ${expected}`);
   }
+  for (const line of db.all(
+    `SELECT l.PoLineId, l.Quantity, l.QtyReceived,
+            ROUND(COALESCE(SUM(rl.QtyAccepted), 0), 2) AS AcceptedSum
+     FROM POLine l LEFT JOIN ReceivingLine rl ON rl.PoLineId = l.PoLineId
+     GROUP BY l.PoLineId`
+  )) {
+    if (Math.abs(line.QtyReceived - line.AcceptedSum) > EPS) {
+      bad(`PO line ${line.PoLineId}: QtyReceived ${line.QtyReceived} differs from accepted report sum ${line.AcceptedSum}`);
+    }
+  }
+  for (const report of db.all('SELECT ReportId, ReportNumber FROM ReceivingReport')) {
+    for (const line of db.all(
+      `SELECT rl.ItemId, ROUND(SUM(rl.QtyAccepted), 2) AS Accepted
+       FROM ReceivingLine rl WHERE rl.ReportId = @reportId GROUP BY rl.ItemId`,
+      { reportId: report.ReportId }
+    )) {
+      const logged = db.get(
+        `SELECT ROUND(COALESCE(SUM(Quantity), 0), 2) AS Quantity
+         FROM StockTransaction
+         WHERE RefDocType = 'RR' AND RefDocId = @reportId AND ItemId = @itemId`,
+        { reportId: report.ReportId, itemId: line.ItemId }
+      ).Quantity;
+      if (Math.abs(logged - line.Accepted) > EPS) {
+        bad(`${report.ReportNumber}: receipt rows for item ${line.ItemId} equal ${logged}, report accepted ${line.Accepted}`);
+      }
+    }
+  }
   assert.deepStrictEqual(db.all('PRAGMA foreign_key_check'), [], 'foreign keys');
   return problems;
 }
@@ -118,11 +146,11 @@ function run(seed, steps) {
       if (!l) return;
       const quantity = chance(0.3) ? l.QtyShort + 1 : Math.max(0.5, Math.min(l.QtyShort, pick([1, 2, 0.5, l.QtyShort])));
       db.transaction(() => {
-        receiveStock({ itemId: l.ItemId, quantity, sourceDocument: { type: 'RR', id: ++reportNo, number: `RR-F-${reportNo}` }, userId: verifier.id });
+        receiveStock({ itemId: l.ItemId, quantity, sourceDocument: { type: 'TEST', id: ++reportNo, number: `RR-F-${reportNo}` }, userId: verifier.id });
         allocateToRequisition({ requisitionId: l.rid, lines: [{ itemId: l.ItemId, quantity }], userId: verifier.id });
       });
     }],
-    [1, 'free receipt', () => receiveStock({ itemId: itemId(pick(CODES)), quantity: pick([1, 2, 3]), sourceDocument: { type: 'RR', id: ++reportNo, number: `RR-F-${reportNo}` }, userId: verifier.id })],
+    [1, 'free receipt', () => receiveStock({ itemId: itemId(pick(CODES)), quantity: pick([1, 2, 3]), sourceDocument: { type: 'TEST', id: ++reportNo, number: `RR-F-${reportNo}` }, userId: verifier.id })],
     [4, 'price a PR', () => {
       const pr = pick(db.all(`SELECT PurchaseRequisitionId AS id FROM PurchaseRequisition WHERE Status IN ('pending','on_hold')`));
       if (!pr) return;
@@ -147,10 +175,14 @@ function run(seed, steps) {
         return { poLineId: l.PoLineId, quantity: chance(0.5) ? out : Math.max(0.5, Math.min(out, pick([1, 2, 0.5]))) };
       });
       if (!lines.length) return;
-      db.transaction(() => {
-        const got = recordPoReceipt({ poId: po.id, lines, userId: verifier.id, reportNumber: `RR-P-${++reportNo}` });
-        for (const l of got.lines) receiveStock({ itemId: l.itemId, quantity: l.quantity, sourceDocument: { type: 'RR', id: reportNo, number: `RR-P-${reportNo}` }, projectId: got.projectId, userId: verifier.id });
-        if (got.requisitionId) allocateToRequisition({ requisitionId: got.requisitionId, lines: got.lines.map((l) => ({ itemId: l.itemId, quantity: l.quantity })), userId: verifier.id });
+      createReceivingReport(verifier, {
+        poId: po.id,
+        lines: lines.map((line) => ({
+          poLineId: line.poLineId,
+          accepted: line.quantity,
+          rejected: 0,
+          seenReceived: db.get('SELECT QtyReceived FROM POLine WHERE PoLineId = @id', { id: line.poLineId }).QtyReceived,
+        })),
       });
     }],
   ];

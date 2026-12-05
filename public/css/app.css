@@ -37,5 +37,13 @@ a.screen-item:hover { background: var(--mist); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .hint { color: var(--steel); font-size: .875rem; }
 
+@media print {
+  body { background: #fff; }
+  #topbar, .no-print { display: none !important; }
+  main { max-width: none !important; padding: 0 !important; }
+  .panel { border: 1px solid #777; box-shadow: none; }
+  img { max-height: 3in; }
+}
+
 /* Notifications */
 .note-unread { border-left: 3px solid var(--signal); background: #fbf3f2; }

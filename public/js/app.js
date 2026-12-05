@@ -4,6 +4,7 @@ const ROLE_SCREENS = {
     { label: 'Approve or return requisitions', href: '/requisitions.html' },
     { label: 'Approve purchase requisitions', href: '/prs.html' },
     { label: 'Purchase orders', href: '/pos.html' },
+    { label: 'Receiving reports', href: '/rrs.html' },
     { label: 'Item list', href: '/items.html' },
     { label: 'Issuance slips', href: '/slips.html' },
     { label: 'Projects', href: '/projects.html' },
@@ -16,16 +17,20 @@ const ROLE_SCREENS = {
   custodian: [
     { label: 'Item list and stock', href: '/items.html' },
     { label: 'Release items on the issuance slip', href: '/slips.html' },
+    { label: 'Receiving reports', href: '/rrs.html' },
     { label: 'Reorder points', href: '/items.html' },
   ],
   purchaser: [
     { label: 'Suppliers', href: '/suppliers.html' },
     { label: 'Purchase requisitions', href: '/prs.html' },
     { label: 'Purchase orders', href: '/pos.html' },
+    { label: 'Receiving reports', href: '/rrs.html' },
+    { label: 'Late and outstanding deliveries', href: '/late.html' },
   ],
   verifier: [
     { label: 'Open purchase orders', href: '/pos.html' },
-    { label: 'Receive a delivery', href: null },
+    { label: 'Receive a delivery', href: '/receive.html' },
+    { label: 'Receiving reports', href: '/rrs.html' },
   ],
 };
 

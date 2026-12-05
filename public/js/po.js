@@ -119,6 +119,8 @@ async function load() {
       h('h1', { class: 'h5 mb-0' }, po.PoNumber), poBadge(po.Status));
     if (!isVerifier) {
       header.append(h('a', { class: 'btn btn-outline-secondary btn-sm', href: `/po-print.html?id=${po.PurchaseOrderId}` }, 'Print view'));
+    } else if (po.Status !== 'closed') {
+      header.append(h('a', { class: 'btn btn-ximon btn-sm', href: `/receive-form.html?po=${po.PurchaseOrderId}` }, 'Receive delivery'));
     }
 
     // Shown only right after the purchase order was made.

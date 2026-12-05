@@ -100,7 +100,7 @@ function documentStatus(statuses, status) {
 // The documents made because of this RF: its purchase requisitions and the purchase orders made from them.
 // The numbers are plain text on purpose: the foreman cannot open the PR and PO pages.
 function documentTrail(rf) {
-  if (rf.purchaseRequisitions.length === 0 && rf.purchaseOrders.length === 0) return null;
+  if (rf.purchaseRequisitions.length === 0 && rf.purchaseOrders.length === 0 && rf.receivingReports.length === 0) return null;
   const rows = [];
   for (const pr of rf.purchaseRequisitions) {
     rows.push(h('tr', null,
@@ -109,6 +109,12 @@ function documentTrail(rf) {
   for (const po of rf.purchaseOrders) {
     rows.push(h('tr', null,
       h('td', null, 'Purchase order'), h('td', null, po.PoNumber), h('td', null, documentStatus(PO_STATUSES, po.Status))));
+  }
+  for (const rr of rf.receivingReports) {
+    rows.push(h('tr', null,
+      h('td', null, 'Receiving report'),
+      h('td', null, h('a', { href: `/rr.html?id=${rr.ReportId}` }, rr.ReportNumber)),
+      h('td', null, rr.PoNumber)));
   }
   return h('div', null,
     h('h2', { class: 'h6 mt-4' }, 'Document Trail'),

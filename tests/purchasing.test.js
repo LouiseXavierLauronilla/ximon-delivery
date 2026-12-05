@@ -640,6 +640,9 @@ test('the client\'s PO from an approved PR: 47,405.08 to the centavo, with the s
   const project = db.get('SELECT Code, Name FROM Project WHERE ProjectId = @id', { id: projectId() });
 
   const res = await json(await makePo(purchaser, prId, { discountPercent: 58 }), 201);
+  const verifierNotes = notices('verifier1', `${res.poNumber} is ready to receive.`);
+  assert.strictEqual(verifierNotes.length, 1, 'creating an open PO notifies the delivery verifier');
+  assert.strictEqual(verifierNotes[0].LinkUrl, `/receive-form.html?po=${res.id}`);
   assert.match(res.poNumber, /^PO-\d{4}-\d{4}$/);
   assert.deepStrictEqual({ ...res, id: undefined, poNumber: undefined }, {
     id: undefined, poNumber: undefined, status: 'open', subtotalCentavos: 11286923, discountCentavos: 6546415, totalCentavos: 4740508,

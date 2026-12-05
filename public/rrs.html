@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receiving reports | Ximon</title>
+  <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/app.css" rel="stylesheet">
+</head>
+<body>
+  <header id="topbar"></header>
+  <main class="container py-4 page-wide">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h1 class="h5 mb-0">Receiving reports</h1>
+      <input id="search" class="form-control" type="search" placeholder="Search RR or PO number" style="max-width: 18rem;">
+    </div>
+    <div class="panel table-responsive">
+      <table class="table mb-0 align-middle">
+        <thead><tr><th>Report</th><th>PO</th><th>Received</th><th>Received by</th><th>Items</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="hint mt-3" hidden>No receiving reports found.</p>
+    <p id="error" class="status-bad mt-3" role="alert" hidden></p>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/rrs.js"></script>
+</body>
+</html>

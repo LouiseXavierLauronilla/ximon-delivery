@@ -7,7 +7,7 @@ const count = (table) => db.get(`SELECT COUNT(*) AS n FROM ${table}`).n;
 
 test('setup creates users, settings, project, items and one opening stock row', () => {
   assert.strictEqual(count('AppUser'), 5);
-  assert.strictEqual(count('Setting'), 4);
+  assert.strictEqual(count('Setting'), 6);
   assert.strictEqual(count('Project'), 1);
   assert.strictEqual(count('Item'), 7);
   assert.strictEqual(count('StockTransaction'), 1); // HDPE-001 starts with 10
@@ -16,7 +16,7 @@ test('setup creates users, settings, project, items and one opening stock row', 
 test('running setup again changes nothing', () => {
   setup({ quiet: true });
   setup({ quiet: true });
-  assert.deepStrictEqual([count('AppUser'), count('Setting'), count('Project'), count('Item'), count('StockTransaction')], [5, 4, 1, 7, 1]);
+  assert.deepStrictEqual([count('AppUser'), count('Setting'), count('Project'), count('Item'), count('StockTransaction')], [5, 6, 1, 7, 1]);
 });
 
 test('the database refuses impossible stock: reserved above on hand, or negative', () => {

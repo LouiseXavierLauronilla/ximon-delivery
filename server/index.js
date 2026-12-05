@@ -39,6 +39,7 @@ app.use('/api/requisitions', require('./routes/requisitions'));
 app.use('/api/slips', require('./routes/slips'));
 app.use('/api/purchasing', require('./routes/purchasing'));
 app.use('/api/notifications', require('./routes/notifications'));
+app.use('/api/delivery', require('./routes/delivery'));
 
 // Turns a thrown HttpError (400, 403, 404, 409) into a JSON message. Anything else is a 500.
 // Express knows this is the error handler because it takes four inputs, with err first.
@@ -62,6 +63,7 @@ if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
   // '0.0.0.0' lets other devices on the same Wi-Fi open the system.
   app.listen(port, '0.0.0.0', () => {
+    require('./services/delivery').alertLateDeliveries();
     console.log(`Ximon system running on http://localhost:${port}`);
     // Prints this computer's network address, to type on a phone.
     for (const list of Object.values(os.networkInterfaces())) {

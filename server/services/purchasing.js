@@ -473,6 +473,7 @@ function createPo(user, prId, body) {
       );
     }
     addDocHistory('PO', poId, null, 'open', user.id, null);
+    notifyRole('verifier', `${poNumber} is ready to receive.`, `/receive-form.html?po=${poId}`);
     return {
       id: poId,
       poNumber,
